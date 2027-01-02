@@ -490,6 +490,10 @@ body.land .drawer.selecting #dNew{display:inline-flex}
 .search-overview .ov-err{font-size:12px;color:var(--d);line-height:1.5;word-break:break-word}
 .search-overview .tool-body{display:none!important}
 </style>
+<style id="hichatImgRenderCss">
+.bubble a{overflow-wrap:anywhere}
+.bubble .md-img-wrap img[src*="mineatar.io"],.bubble .md-img-wrap img[src*="crafthead.net"],.bubble .md-img-wrap img[src*="minotar.net"]{image-rendering:pixelated}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1647,11 +1651,40 @@ function rMath(e){
   s=s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,'$1').replace(/\\left|\\right/g,'').replace(/\\[,;:! ]/g,' ').replace(/\\([a-zA-Z]+)/g,'$1').replace(/[{}]/g,'').replace(/∠\s+([A-Za-z0-9])/g,'∠$1');
   return renderSlashFractions(s,false);
 }
+function imgMdTag(alt,rawU){
+  const u=String(rawU||'').trim().replace(/^http:\/\//i,'https://');
+  if(!u)return '';
+  const safeAlt=String(alt||'图片').replace(/&quot;|"/g,'');
+  const errJs="this.onerror=null;this.style.display='none';var a=this.parentNode?this.parentNode.querySelector('.img-fb'):null;if(a)a.style.display='inline-block'";
+  return `<span class="md-img-wrap" style="display:block;margin:6px 0"><img src="${u}" alt="${safeAlt}" referrerpolicy="no-referrer" style="max-width:100%;max-height:460px;border-radius:12px;display:inline-block;vertical-align:top;margin:4px 8px 4px 0;cursor:zoom-in;background:rgba(128,128,128,.06)" onclick="document.getElementById('lbImg').src=this.src;document.getElementById('lb').classList.add('show')" onerror="${errJs}"><a class="img-fb" href="${u}" target="_blank" rel="noopener noreferrer" style="display:none;color:var(--a);font-size:13px">图片加载失败？点这里查看原图 ↗</a></span>`;
+}
+function mdLinkTag(text,rawU){
+  const u=String(rawU||'').trim();
+  return `<a href="${u}" target="_blank" rel="noopener noreferrer" style="color:var(--a);text-decoration:underline;word-break:break-all">${text}</a>`;
+}
+
+function cleanUrlMatch(m){
+  let u=m,tail='';
+  for(let guard=0;guard<12;guard++){
+    const next=u.replace(/(?:&quot;|&#39;)$/,'').replace(/[.,;:!?，。；：！？、）】》」』”’\]}]+$/,'');
+    if(next===u||!next)break;
+    tail=u.slice(next.length)+tail;u=next;
+  }
+  return{u,tail};
+}
 function rInline(t){
   let s=t,st=[],A='\uE000',B='\uE001',put=h=>{st.push(h);return A+(st.length-1)+B};
-  s=s.replace(/!\[([^\]]*)\]\(((?:https?:\/\/|data:image\/(?:png|jpe?g|gif|webp);base64,)[^\s)]+)\)/g,(_,alt,u)=>put(`<img src="${u}" alt="${alt}" referrerpolicy="no-referrer" style="max-width:100%;max-height:480px;border-radius:12px;display:block;margin:8px 0;cursor:zoom-in" onclick="document.getElementById('lbImg').src=this.src;document.getElementById('lb').classList.add('show')">`))
-   .replace(/`([^`\n]+)`/g,(_,c)=>put(`<code>${c}</code>`))
-   .replace(/https?:\/\/[^\s<>"']+/g,m=>put(m))
+  const bareImgRe=/https?:\/\/api\.mineatar\.io\/(?:face|body)\/[^\s<>"']+|https?:\/\/(?:crafthead\.net|minotar\.net)\/(?:avatar|body)\/[^\s<>"']+|https?:\/\/[^\s<>"'()\[\]]+\.(?:png|jpe?g|gif|webp)(?:\?[^\s<>"'()\[\]]*)?/gi;
+  s=s.replace(/`([^`\n]+)`/g,(_,c)=>put(`<code>${c}</code>`))
+   .replace(/!\[([^\]]*)\]\(([^()\n]+(?:\([^()]*\)[^()\n]*)*)\)/g,(_,alt,raw)=>{
+     let u=String(raw||'').trim().replace(/^<|>$/g,'');
+     const q=u.indexOf('&quot;');if(q>0)u=u.slice(0,q).trim();
+     if(!/^(https?:\/\/|data:image\/|\.{0,2}\/)/i.test(u))return _;
+     return put(imgMdTag(alt,u));
+   })
+   .replace(/\[([^\]]+)\]\(\s*((?:https?:\/\/|mailto:)[^()\s]+(?:\([^()]*\)[^()\s]*)*)\s*\)/g,(_,txt,u)=>put(mdLinkTag(txt,u)))
+   .replace(bareImgRe,m=>{const {u,tail}=cleanUrlMatch(m);return put(imgMdTag('',u))+tail})
+   .replace(/https?:\/\/[^\s<>"']+/g,m=>{const {u,tail}=cleanUrlMatch(m);return put(mdLinkTag(u,u))+tail})
    .replace(/\b\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}\b|\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}\b/g,m=>put(m));
   for(let i=0;i<3;i++)s=s.replace(/\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g,(_,a,b)=>`<span class="frac"><span class="frac-num">${a}</span><span class="frac-den">${b}</span></span>`);
   s=s.replace(/\\angle\s*/g,'∠').replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ/g,'°').replace(/\\times/g,'×');
@@ -1661,7 +1694,8 @@ function rInline(t){
    .replace(/\*+(?=\s*<strong)|(<\/strong>)\*+/g,'$1')
    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,(_,p,x)=>p+`<em>${x.trim()}</em>`);
   s=renderSlashFractions(s,true);
-  return s.replace(/\*+(?=\s*<strong)|(<\/strong>)\*+/g,'$1').replace(/\uE000(\d+)\uE001/g,(_,i)=>st[i]??'');
+  for(let k=0;k<3;k++)s=s.replace(/\uE000(\d+)\uE001/g,(_,i)=>st[i]??'');
+  return s.replace(/\*+(?=\s*<strong)|(<\/strong>)\*+/g,'$1');
 }
 function splitTableRow(line){
   let s=String(line||'').trim();
@@ -2378,6 +2412,24 @@ function addRetryButton(node,rec){
   actions.appendChild(btn);
   if(!actions.parentNode)node.w.appendChild(actions);
 }
+function addNewChatResendButton(node,textToResend){
+  if(!node?.w)return;
+  const old=node.w.querySelector('.nc-resend-btn');if(old)old.remove();
+  const actions=node.w.querySelector('.msg-actions')||document.createElement('div');
+  actions.className='msg-actions';
+  const btn=document.createElement('button');btn.type='button';btn.className='speak-btn nc-resend-btn';btn.textContent='＋ 新建对话重发（关联网）';
+  btn.onclick=async()=>{
+    if(gen||btn.disabled)return;btn.disabled=true;
+    try{
+      tools.webSearch=false;saveTools();syncTools();
+      await createC(true);await new Promise(r=>setTimeout(r,150));
+      $('inp').value=String(textToResend||'').slice(0,2000);$('inp').dispatchEvent(new Event('input'));
+      await send();
+    }catch(e){btn.disabled=false}
+  };
+  actions.appendChild(btn);
+  if(!actions.parentNode)node.w.appendChild(actions);
+}
 
 /* 消息 DOM */
 function addMsg(role,content,atts,skip=false,extra=null){
@@ -2593,8 +2645,10 @@ function cleanSearchQuery(raw,maxLen=56){
 function stripToKeywords(raw){
   let t=String(raw||'').trim();
   t=t.replace(/^(?:请|麻烦|帮我|帮忙|给我)?\s*(?:联网)?\s*(?:搜索一下|搜一下|搜索|查一下|查询一下|查询|查查|查)\s*/,'');
+  t=t.replace(/^(?:请问|请教|我想问|我想知道|我想了解|能不能|可不可以|是否|能不能帮我|求你)\s*/,'');
   t=t.replace(/[“”"'‘’`]/g,'').replace(/[，,。；;：:？?！!（）()【】\[\]、|]+/g,' ');
-  t=t.replace(/(?:帮我看看|我想知道|我想了解|请告诉我|告诉我|请问|一下|哪些|哪个|哪里|为什么|怎么样|怎么|什么|多少|是不是|有没有|是否|能不能|能否|填空题|填空|答案|作业|的|了|吗|呢|啊|呀|吧)/g,' ');
+  t=t.replace(/^(?:为什么|为何|为啥|怎么|怎样|如何)\s*/,'');
+  t=t.replace(/(?:帮我看看|你觉得|你认为|我想知道|我想了解|请告诉我|告诉我|请问|求问|请教|想问一下|想知道|一下|第几回|第几集|第几章|第几|哪些|哪个|哪里|哪儿|为什么|为何|为啥|怎么样|怎样|如何|怎么|什么|多少|多大|多久|是不是|有没有|能不能|能否|行不行|好不好|填空题|填空|答案|作业|这个|那个|的|了|吗|呢|啊|呀|吧)/g,' ').replace(/是/g,' ');
   return cleanSearchQuery(t.replace(/\s+/g,' ').trim(),44);
 }
 async function webSearch(query){
@@ -2676,6 +2730,11 @@ async function callUapisTool(fn,args={}){
   if(s.fn==='uapi_qrcode'&&data?.qrcode_url)return {...data,imageUrl:data.qrcode_url,_hint:'请把二维码图片链接用 Markdown 图片语法展示给用户。'};
   if(s.fn==='uapi_bing_daily')return {date:data.date,title:data.title,subtitle:data.subtitle,copyright:data.copyright,description:String(data.description||'').slice(0,300),imageUrl:data.image_url||data.url||data.imageUrl,_hint:'请把壁纸图片链接用 Markdown 图片语法展示给用户。'};
   if(s.fn==='uapi_bing_history'&&Array.isArray(data?.items))return {items:data.items.map(x=>({date:x.date,title:x.title,imageUrl:x.image_url||x.url})),imageItems:data.items.map(x=>({url:x.image_url||x.url,title:x.title||'必应壁纸'})).filter(x=>x.url),_hint:'请把每张壁纸链接用 Markdown 图片语法展示给用户。'};
+  if(s.fn==='uapi_mc_userinfo'&&data?.uuid){
+    const cu=String(data.uuid).replace(/-/g,'').trim(),nm=String(data.username||clean.username||'玩家').replace(/[\[\]\n]/g,'');
+    const face=`https://api.mineatar.io/face/${cu}?scale=12`,body=`https://api.mineatar.io/body/full/${cu}?scale=8`,tex=String(data.skin_url||'').replace(/^http:\/\//i,'https://');
+    return {...data,skin_url:tex||data.skin_url,avatar_url:face,skin_preview_url:body,imageItems:[{url:face,title:nm+' 头像'},{url:body,title:nm+' 皮肤形象'}],_hint:'imageItems 里的头像图和全身皮肤渲染图会由系统自动以图片形式附在回复末尾，不要在正文里重复贴这两个链接。正文只需用简洁分点列出用户名、UUID，以及皮肤原图链接（写成 Markdown 链接格式，如 [查看皮肤原图]('+tex+')），并简短说明文末已展示头像和皮肤立体预览。'};
+  }
   return data;
 }
 function extractAfterColon(t){
@@ -3124,10 +3183,16 @@ function questionType(q){
   if(intent?.time)return{type:'time',label:'日期/时间查询',args:{}};
   return{type:'web',label:'联网搜索',args:{query:q}};
 }
+function isQuestionTone(text){
+  const t=String(text||'').trim();
+  if(t.length<2)return false;
+  if(/[？?]/.test(t))return true;
+  return /什么|为啥|为什么|为何|怎[么样]|如何|哪(?:里|儿|些|个|位|种|天|年|月|日|次)|谁(?:知道|了解|能|是|会)|第几|几回|几(?:个|岁|天|年|月|日|号|点|次|集|章|节|本|只|条|成|倍)|多少|多大|多高|多远|多久|几时|何时|什么时候|啥时候|吗(?=$|[\s~～啊呀吧哈哦？?]+)|呢(?=$|[\s~～啊呀吧哈哦]+)|是不是|能不能|可不可以|行不行|好不好|要不要|该不该|有没有|会不会|知不知道|了不了解|是否|可否|能否|究竟|到底|求问|请问|请教|问一?下|想问|好奇/.test(t);
+}
 function fallbackQuestions(text){
   const raw=String(text||'').trim();
   if(!raw)return[];
-  const explicit=/搜索|查一下|查询|查一查|搜一下|最新|新闻|官网|价格|政策|发布|近期|怎么样|是什么|是谁|多少|哪里|有没有|是否|核实|确认|天气|气温|温度|几点|日期|星期|周几|几号|哪天/.test(raw);
+  const explicit=isQuestionTone(raw)||/搜索|查一下|查询|查一查|搜一下|最新|新闻|官网|价格|政策|发布|近期|怎么样|是什么|是谁|多少|哪里|有没有|是否|核实|确认|天气|气温|温度|几点|日期|星期|周几|几号|哪天/.test(raw);
   if(!explicit)return[];
   const segs=raw.split(/[\n。！!？?；;]+|分别|以及|对比/).map(x=>x.trim()).filter(x=>x.length>=3);
   const bases=segs.length?segs:[raw];
@@ -3209,7 +3274,7 @@ async function extractQuestions(text,opts,signal,records=[]){
   if(!q0||!opts?.webSearch)return{questions:[],context:'',resolvedQuestion:q0,needSearch:false,summary:''};
   const ctx=await resolveContext(q0,records,signal);
   const searchText=ctx.resolvedQuestion||q0;
-  const prompt='你是搜索关键词提取器。先结合用户原文和上下文判断是否需要联网核实。若需要联网，提取 1～4 组精炼的搜索关键词短语（每组 4～40 字，用空格分隔核心名词、作品名、回目、人物、时间、地点、型号等），禁止照抄整句用户原文，去掉“帮我查一下、请问、填空、答案”等客套与指令词；涉及多个独立回目或主题时拆成多组，每组聚焦一个主题，不要把十几个名词全拼进一组。普通写作、计算、翻译、代码、闲聊不联网，返回空数组。严格只返回 JSON：{"needSearch":true或false,"summary":"一句话概括要查什么","queries":["关键词组1","关键词组2"]}。';
+  const prompt='你是搜索关键词提取器。凡用户消息带疑问语气（含问号、什么/为什么/怎么/如何/哪/谁/多少/吗/呢等疑问词或询问句式），needSearch 必须为 true 且必须给出至少 1 组搜索关键词，禁止判为无需搜索。非疑问句则结合上下文判断是否需要联网核实。若需要联网，提取 1～4 组精炼的搜索关键词短语（每组 4～40 字，用空格分隔核心名词、作品名、回目、人物、时间、地点、型号等），禁止照抄整句用户原文，去掉“帮我查一下、请问、填空、答案”等客套与指令词；涉及多个独立回目或主题时拆成多组，每组聚焦一个主题，不要把十几个名词全拼进一组。纯命令式的普通写作、计算、翻译、代码且不带有疑问语气时不联网，返回空数组。严格只返回 JSON：{"needSearch":true或false,"summary":"一句话概括要查什么","queries":["关键词组1","关键词组2"]}。';
   const user=`用户原文：${q0}\n\n上下文补全后的问题：${searchText}\n\n历史上下文：\n${ctx.context||'无'}`;
   let parsed={};
   try{
@@ -3241,12 +3306,21 @@ async function extractQuestions(text,opts,signal,records=[]){
     const explicit=/搜索|查一下|查询|查|最新|新闻|官网|价格|政策|发布|近期|怎么样|是什么|是谁|多少|哪里|有没有|是否|现在|今天|明天|昨天|本周|今年|天气|气温|温度|几点|日期|星期|周几|几号|哪天/.test(q0);
     if(explicit)out.push(...local.map(x=>({...x,context:ctx.context,resolvedQuestion:searchText})));
   }
+  const forceQ=isQuestionTone(q0)||isQuestionTone(searchText);
+  if(forceQ){
+    const hasWeb=out.some(x=>x.type==='web'&&x.query);
+    if(!hasWeb){
+      const fb=fallbackQuestions(searchText||q0).filter(x=>x.type==='web');
+      const seenKw=new Set(out.map(x=>String(x.query||'').toLowerCase()));
+      for(const f of fb){if(out.length>=4)break;if(!seenKw.has(String(f.query).toLowerCase())){out.push({...f,context:ctx.context,resolvedQuestion:searchText});seenKw.add(String(f.query).toLowerCase())}}
+    }
+  }
   return{
     questions:out.slice(0,4),
     context:ctx.context,
     resolvedQuestion:searchText,
     summary:String(parsed.summary||searchText).slice(0,1000),
-    needSearch:!!parsed.needSearch||out.length>0
+    needSearch:forceQ||!!parsed.needSearch||out.length>0
   };
 }
 function compactSearchData(data){
@@ -3338,7 +3412,7 @@ async function runLocalIntent(text,node,opts,questions=null,signal=null,userInte
     }
   }else{
     const intent=detectBuiltinIntent(q0);
-    const webKeywords=/搜索|查一下|查询|查|最新|新闻|官网|价格|政策|发布|近期|怎么样|是什么|是谁|多少|哪里|有没有|是否|现在|今天|明天|昨天|本周|今年|天气|气温|温度|几点|日期|星期|周几|几号|哪天/.test(q0);
+    const webKeywords=isQuestionTone(q0)||/搜索|查一下|查询|查|最新|新闻|官网|价格|政策|发布|近期|怎么样|是什么|是谁|多少|哪里|有没有|是否|现在|今天|明天|昨天|本周|今年|天气|气温|温度|几点|日期|星期|周几|几号|哪天/.test(q0);
     const useWeb=!!opts.webSearch&&webKeywords;
     const useBuiltin=!!opts.webSearch&&(intent?.time||intent?.weather);
     if(!useWeb&&!useBuiltin)return null;
@@ -3349,7 +3423,7 @@ async function runLocalIntent(text,node,opts,questions=null,signal=null,userInte
       const mixedIntent=!!(intent?.time&&intent?.weather);
       const needWeb=explicitSearch||mixedIntent||!(intent?.time||intent?.weather);
       if(needWeb){
-        const q=q0.replace(/^(请|帮我|麻烦)?\s*(联网)?(搜索|查一下|查询|查)\s*/,'').replace(/[？?。!！]+$/,'').trim();
+        const q=stripToKeywords(q0)||q0.replace(/^(请|帮我|麻烦)?\s*(联网)?(搜索|查一下|查询|查)\s*/,'').replace(/[？?。!！]+$/,'').trim();
         const first=await addWebTask(q);
         if(first&&!first.data?.error){
           let assessment=await assessSearchCoverage(q,first.data,signal,userIntent);
@@ -3363,6 +3437,10 @@ async function runLocalIntent(text,node,opts,questions=null,signal=null,userInte
         }
       }
     }
+  }
+  if(isQuestionTone(q0)&&searchCount===0){
+    const kq=stripToKeywords(q0)||cleanSearchQuery(q0,40);
+    if(kq){const first=await addWebTask(kq);if(first&&!first.data?.error){const assessment=await assessSearchCoverage(kq,first.data,signal,userIntent);if(!assessment.enough&&assessment.query&&searchCount<maxSearches&&!webQueries.has(assessment.query.toLowerCase()))await addWebTask(assessment.query)}}
   }
   if(!calls.length)return null;
   return{calls,results,searchCount};
@@ -3483,6 +3561,10 @@ async function send(){
       const extracted=await extractQuestions(text,opts,preCtrl.signal,cur.records);
       selectedQuestions=extracted.questions||[];
       searchRequired=!!extracted.needSearch;
+      if(isQuestionTone(text)||isQuestionTone(extracted.resolvedQuestion)){
+        searchRequired=true;
+        if(!selectedQuestions.length)selectedQuestions=fallbackQuestions(extracted.resolvedQuestion||text);
+      }
       searchPlan=[
         extracted.summary?`用户意图：${extracted.summary}`:'',
         extracted.resolvedQuestion?`补全后的问题：${extracted.resolvedQuestion}`:'',
@@ -3493,7 +3575,7 @@ async function send(){
       if(err.name==='AbortError'){preNode.w.remove();ctrl=null;setGen(false);return;}
       console.warn('AI 检索规划失败，启用本地关键词提取：',err);
       selectedQuestions=fallbackQuestions(text);
-      searchRequired=selectedQuestions.length>0;
+      searchRequired=selectedQuestions.length>0||isQuestionTone(text);
       searchPlan=`用户意图：${text}\n提取的搜索关键词：\n${selectedQuestions.map((q,i)=>`${i+1}. ${q.query}`).join('\n')}`;
     }finally{if(ctrl===preCtrl)ctrl=null;setGen(false)}
     preNode.w.remove();
@@ -3543,6 +3625,23 @@ async function send(){
     if(/image_url|vision|multimodal|multi-modal|modalities|not support.*image|image.*not support|unsupported.*image|图片|图像|多模态|payload too large|request entity too large|context_length_exceeded/i.test(t))return true;
     return status===400&&/content.*type|type.*content/i.test(t)&&!/tool/i.test(t);
   };
+  let contentFilterRelaxed=false;
+  const isContentFilterErr=(status,body)=>{
+    if(status!==400||isVisionRejectErr(status,body))return false;
+    return /无法生成该内容|修改提示词后重试|内容安全|安全审核|内容.{0,6}审核|敏感词|涉政|色情|content[_\s-]*(filter|policy|management)|moderation|safety\s*(system|block)/i.test(String(body||''));
+  };
+  const buildCleanMessages=()=>{
+    const arr=[];
+    for(const r of cur.records.slice(-14)){
+      if(!r||r.role==='tool'||(r.role==='assistant'&&r.toolCalls?.length))continue;
+      const t=String(r.text||'').replace(/\[系统增强：[\s\S]*$/,'').trim();
+      if(!t||r.error)continue;
+      arr.push({role:r.role==='assistant'?'assistant':'user',content:t.slice(0,1400)});
+    }
+    for(let i=arr.length-1;i>=0;i--){if(arr[i].role==='user'){arr[i].content=String(text||arr[i].content).slice(0,1200);break}}
+    if(!arr.length||arr[arr.length-1].role!=='user')arr.push({role:'user',content:String(text||'请直接简洁回答').slice(0,1200)});
+    return arr;
+  };
   const callMainModel=async signal=>{
     let res=await fetchAPI(buildPayload(cur.records,opts),opts,signal);
     if(!res.ok&&[400,404,413,422].includes(res.status)&&!opts.stripImages){
@@ -3555,6 +3654,30 @@ async function send(){
         }else{
           res=new Response(raw,{status:res.status,statusText:res.statusText,headers:{'Content-Type':res.headers.get('content-type')||'application/json'}});
         }
+      }
+    }
+    if(!res.ok&&res.status===400){
+      const rawF=await res.clone().text().catch(()=>'');
+      if(isContentFilterErr(400,rawF)){
+        if(aNode.bub){aNode.bub.classList.add('thinking');aNode.bub.textContent='内容触发接口审核，正在自动精简上下文重试…'}
+        const clean=buildCleanMessages();
+        const r1=await fetchAPI(clean,{...opts,stream:true},signal);
+        if(r1.ok){contentFilterRelaxed=true;res=r1}
+        else{
+          const raw2=await r1.clone().text().catch(()=>'');
+          if(r1.status===400&&isContentFilterErr(400,raw2)){
+            const uTxt=String(clean[clean.length-1]?.content||text).slice(0,1200);
+            const r2=await fetchAPI([{role:'user',content:uTxt+'\n\n（请从名著文学或常识科普角度理解，用简洁、积极、合规的中文直接作答，不要复述敏感原文。）'}],{...opts,deepThink:false,stream:true},signal);
+            if(r2.ok){contentFilterRelaxed=true;res=r2}
+            else{
+              const raw3=await r2.clone().text().catch(()=>raw2);
+              res=new Response(raw3,{status:r2.status||400,statusText:r2.statusText||'Bad Request',headers:{'Content-Type':r2.headers.get('content-type')||'application/json'}});
+            }
+          }else{
+            res=new Response(raw2,{status:r1.status,statusText:r1.statusText||'Bad Request',headers:{'Content-Type':r1.headers.get('content-type')||'application/json'}});
+          }
+        }
+        if(!res.ok&&aNode.bub){aNode.bub.classList.remove('thinking')}
       }
     }
     return res;
@@ -3696,7 +3819,8 @@ async function send(){
         const data=await callCustomApiSmart(item,aiArgs,text,cur.records),card=addToolCard(aNode,norm,'完成',JSON.stringify(data));
         if(card){const bd=card.querySelector('.tool-body');if(bd)bd.textContent=JSON.stringify(data,null,2)}
         opts.localToolData=[opts.localToolData,'【自定义 URL 技能：'+item.name+'｜AI填写参数 '+JSON.stringify(aiArgs)+'】\n'+JSON.stringify(data)].filter(Boolean).join('\n\n');localToolData=opts.localToolData;opts.uapisLocalUsed=true;
-        if(data?.imageUrl)uapiImages.push({url:data.imageUrl,title:item.name});
+        if(data?.imageUrl)uapiImages.push({url:data.imageUrl,title:data.imageTitle||item.name});
+        (data?.imageItems||[]).forEach(x=>x?.url&&uapiImages.push(x));
         full='';if(aNode.bub)aNode.bub.innerHTML='';
         res=await callMainModel(ctrl.signal);
         if(!res.ok)throw new Error('自定义技能结果回传失败 HTTP '+res.status);
@@ -3707,11 +3831,12 @@ async function send(){
     aNode.bub?.classList.remove('thinking');
     if(reasoning||searchUsed){thinkUI=ensureThink(opts.deepThink?'已深度思考':'已联网搜索');let st=reasoning;if(!st&&searchUsed){const kws=[];for(const c of toolCalls){if(String(c.function?.name)==='web_search'){try{const q=cleanSearchQuery(JSON.parse(c.function?.arguments||'{}').query||'');if(q&&!kws.includes(q))kws.push(q)}catch{}}}const nRef=toolResults.filter(tr=>{try{return Array.isArray(JSON.parse(tr.content)?.results)}catch{return false}}).length;st=kws.length?`搜索 ${kws.length} 个关键词（参考 ${nRef} 组检索结果）\n\n`+kws.map(k=>'“'+k+'”').join('\n'):'已联网搜索'}upThink(thinkUI,st||'')}
     if(visionDowngraded){thinkUI=ensureThink('图片未发送');upThink(thinkUI,reasoning?reasoning+'\n\n[提示] 当前模型接口拒绝了图片输入，本次已按纯文字回复。':'当前模型接口拒绝了图片输入，本次已自动改为纯文字请求。建议切换到支持识图的视觉模型后重试。')}
+    if(contentFilterRelaxed){thinkUI=ensureThink(opts.deepThink?'已深度思考':'已联网搜索');upThink(thinkUI,(reasoning?reasoning+'\n\n':'')+'[提示] 原始检索资料或历史上下文触发了接口审核，已自动精简上下文后生成。')}
     if(!full.trim()){
       full=toolCalls.length?'已完成查询，但模型没有生成最终文字回答。':'服务器返回了空内容';
       if(aNode.bub)aNode.bub.innerHTML=rContent(full,aNode.bub._exp);
     }
-    for(const tr of toolResults){try{const d=JSON.parse(tr.content);if(d?.imageUrl)uapiImages.push({url:d.imageUrl,title:'Uapis 图片'});(d?.imageItems||[]).forEach(x=>x?.url&&uapiImages.push(x))}catch{}}
+    for(const tr of toolResults){try{const d=JSON.parse(tr.content);if(d?.imageUrl)uapiImages.push({url:d.imageUrl,title:d.imageTitle||'图片'});(d?.imageItems||[]).forEach(x=>x?.url&&uapiImages.push(x))}catch{}}
     const seenImgs=new Set();
     for(const im of uapiImages){
       if(!im.url||seenImgs.has(im.url))continue;seenImgs.add(im.url);
@@ -3745,15 +3870,20 @@ async function send(){
         await saveC(cur);title();
       }
     }else{
-      const backgrounded=document.hidden;
+      const backgrounded=document.hidden,errStr=String(err.message||'未知错误');
+      const isFilter=/无法生成该内容|修改提示词后重试|content[_\s-]*(filter|policy)|内容.{0,6}审核|内容.{0,6}违规|安全审核/i.test(errStr);
+      const cleanErr=errStr.replace(/^请求失败[：:]\s*/,'').replace(/^HTTP (\d+)[：:]\s*请求失败[：:]\s*/,'HTTP $1：').slice(0,240);
       const msg=backgrounded&&isNetworkInterruption(err)
         ?'页面进入后台时网络请求被中断。回到页面后请点击“重试”，或重新发送消息。'
-        :'请求失败：'+err.message;
+        :(isFilter
+          ?'内容被接口安全审核拦截（HTTP 400）：已自动精简检索资料和历史上下文重试，仍被接口拒绝。这不是网络或网页故障。\n\n最快解决办法：\n1. 点下方「新建对话重发」按钮（会自动新建对话并暂时关闭联网搜索）；\n2. 若仍被拦，把这句话换种更口语、中性的说法再发（历史里某段话也可能是触发源）。\n\n接口原文：'+cleanErr
+          :'请求失败：'+cleanErr);
       showError(msg);
       Object.assign(aRec,{text:msg,error:true,retryable:isNetworkInterruption(err)});
       const i=cur.records.findIndex(r=>r.id===aRec.id);if(i>=0)cur.records[i]=aRec;else cur.records.push(aRec);
       await saveC(cur);title();
       if(!backgrounded&&isNetworkInterruption(err))addRetryButton(aNode,aRec);
+      if(isFilter)addNewChatResendButton(aNode,text);
     }
   }finally{
     if(aNode.bub&&(full.trim()||aNode.bub.textContent.trim()))addSpeakAction(aNode.w,aNode.bub);
@@ -4008,9 +4138,9 @@ initMultiModelUI();
 let atSelIdx=0,atItems=[];
 function allAtMenuItems(){
   const out=[];
-  for(const c of (Array.isArray(cfg.customApis)?cfg.customApis.slice().reverse():[])){const label=String(c?.name||customKws(c)[0]||'自定义技能');out.push({label,kind:'自定义',custom:true,search:label+' '+customKws(c).join(' ')})}
+  for(const c of (Array.isArray(cfg.customApis)?cfg.customApis.slice().reverse():[])){const label=String(c?.name||customKws(c)[0]||'自定义技能');out.push({label,kind:'自定义',custom:true,mc:false,search:label+' '+customKws(c).join(' ')})}
+  for(const s of UAPIS_MC_SKILLS)out.push({label:s.label,kind:'MC',custom:false,mc:true,search:s.label+' '+s.fn+' '+(s.kws||[]).join(' ')});
   for(const s of UAPIS_SKILLS)out.push({label:s.label,kind:'内置',custom:false,mc:false,search:s.label+' '+s.fn+' '+(s.kws||[]).join(' ')});
-  for(const s of UAPIS_MC_SKILLS)out.push({label:s.label,kind:'MC·1积分',custom:false,mc:true,search:s.label+' '+s.fn+' '+(s.kws||[]).join(' ')});
   return out;
 }
 function hideAtMenu(){const m=$('atMenu');if(m)m.classList.add('hide')}
@@ -4037,15 +4167,19 @@ function updateAtMenu(forceQuery=null){
   menu.innerHTML='';menu.scrollTop=0;
   if(!atItems.length){const d=document.createElement('div');d.className='hint';d.style.padding='10px';d.textContent='没有匹配的技能';menu.appendChild(d);menu.classList.remove('hide');return}
   const customCount=atItems.filter(x=>x.custom).length,mcCount=atItems.filter(x=>x.mc).length,builtCount=atItems.length-customCount-mcCount;
-  if(!q){
-    menu.appendChild(atSectionHead('我添加的技能（'+customCount+'）'));
-    if(!customCount){const tip=document.createElement('div');tip.style.cssText='padding:4px 10px 8px;font-size:12px;opacity:.65;color:var(--t)';tip.textContent='暂无自定义技能，可在「设置 → 联网搜索 → 自定义 URL 技能」添加';menu.appendChild(tip)}
-  }else if(customCount){
-    menu.appendChild(atSectionHead('我添加的技能（'+customCount+'）'));
+  if(!customCount){
+    menu.appendChild(atSectionHead('我添加的技能（0）'));
+    const tip=document.createElement('div');tip.style.cssText='padding:4px 10px 8px;font-size:12px;opacity:.65;color:var(--t)';tip.textContent='可在「设置 → 联网搜索 → 自定义 URL 技能」添加';menu.appendChild(tip);
   }
+  let lastGrp='';
   atItems.forEach((it,i)=>{
-    if(!q&&i===customCount&&mcCount)menu.appendChild(atSectionHead('MC 游戏技能（'+mcCount+' · 每次 1 积分，优先用 Key）'));
-    if(!q&&i===customCount+mcCount&&builtCount)menu.appendChild(atSectionHead('永久 0 积分免费技能（'+builtCount+'）'));
+    const grp=it.custom?'c':(it.mc?'m':'b');
+    if(grp!==lastGrp){
+      lastGrp=grp;
+      if(grp==='c')menu.appendChild(atSectionHead('我添加的技能（'+customCount+'）'));
+      else if(grp==='m')menu.appendChild(atSectionHead('MC 游戏技能（'+mcCount+' · 每次 1 积分，优先用 Key）'));
+      else menu.appendChild(atSectionHead('免费内置技能（'+builtCount+' · 永久 0 积分）'));
+    }
     const b=document.createElement('button');b.type='button';b.dataset.i=i;b.className='at-item'+(it.custom?' at-custom':'');
     b.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@'+it.label.replace(/</g,'&lt;')+'</span><small style="flex:none;padding:2px 6px;border-radius:6px;'+(it.custom?'background:rgba(79,140,255,.25);color:#5b9bff':it.mc?'background:rgba(230,160,60,.16);color:#e5a94b;font-size:11px':'opacity:.6')+'">'+it.kind+'</small>';
     b.onmouseenter=()=>{atSelIdx=i;hlAtMenu()};
