@@ -595,6 +595,13 @@ body.light .author-avatar{border-color:rgba(31,45,70,.15)}
 </style>
 
 <style id="hichatCiteQuoteStyle">
+.search-overview .ov-sources a.ov-src{border-radius:10px;padding:7px 10px;background:rgba(79,140,255,.06);transition:background .2s,box-shadow .2s}
+@keyframes hcCiteHl{0%,100%{box-shadow:none}30%,70%{box-shadow:0 0 0 2px #4f8cff;background:rgba(79,140,255,.18)}}
+.search-overview .ov-src.cite-hl{animation:hcCiteHl 1.8s ease}
+.quote-btn{border:0;background:transparent;color:var(--m);font-size:11px;line-height:1;padding:4px 6px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.quote-btn:hover,.quote-btn:active{background:#4f8cff1f;color:#cfe0ff}
+body.light .quote-btn{color:#4d5a72}
+body.light .quote-btn:hover,body.light .quote-btn:active{color:#1d5fd6;background:rgba(79,140,255,.12)}
 .quote-bar{display:none;align-items:flex-start;gap:8px;margin:0 2px 8px;padding:8px 10px;border-radius:12px;background:rgba(79,140,255,.10);border:1px solid rgba(79,140,255,.28);border-left:3px solid #4f8cff;font-size:12px;line-height:1.45}
 .quote-bar.show{display:flex}
 .quote-bar-txt{flex:1;min-width:0;color:inherit;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
@@ -2646,7 +2653,8 @@ function miniToast(msg){
 function addSpeakAction(w,bub){
   if(!bub||!w.classList.contains('assistant'))return;
   const old=w.querySelector('.msg-actions .speak-btn');if(old)return old;
-  const actions=document.createElement('div');actions.className='msg-actions';
+  let actions=w.querySelector('.msg-actions');
+  if(!actions){actions=document.createElement('div');actions.className='msg-actions';}
   const btn=document.createElement('button');btn.type='button';btn.className='speak-btn';btn.textContent='🔊 朗读';
   btn.onclick=()=>speakMessage(btn,bub);
   actions.appendChild(btn);w.appendChild(actions);
@@ -2713,7 +2721,7 @@ function addMsg(role,content,atts,skip=false,extra=null){
     upThink(think,extra.reasoning||(extra.searchUsed?'已开启联网搜索':'已开启深度思考'),extra.stopped?'已停止':(extra.searchUsed?'已联网搜索':'已深度思考'));
     if(!extra.reasoning&&extra.searchUsed)think.body.classList.add('nf');
   }
-  if(role==='assistant'&&bub&&(content||extra?.error))addSpeakAction(w,bub);
+  if(role==='assistant'&&bub)addSpeakAction(w,bub);
   w.addEventListener('click',e=>{
     if(!msgSelectMode||e.target.closest('button,a,input,textarea,.cb-bar,.tool-card'))return;
     const id=w.dataset.msgId;if(!id)return;
@@ -3373,7 +3381,7 @@ function upsertSearchOverview(node,call,status,result,data){
     refs.forEach((r,i)=>{
       const a=document.createElement('a');a.className='ov-src';
       if(r.url){a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'}
-      const b=document.createElement('b');b.textContent=`${i+1}. ${r.title}`;
+      const b=document.createElement('b');b.textContent=`[${i+1}] ${r.title}`;
       a.appendChild(b);
       if(r.summary){const sp=document.createElement('span');sp.textContent=r.summary;a.appendChild(sp)}
       srcEl.appendChild(a);
@@ -4112,6 +4120,7 @@ async function send(){
     const idx=cur.records.findIndex(r=>r.id===aRec.id);
     if(idx>=0)cur.records[idx]=aRec;else cur.records.push(aRec);
     await saveC(cur);title();scrollB();setTimeout(()=>{if(stick){scrollB();updateToBottomBtn()}},250);
+    try{if(aNode.bub&&full.trim())addSpeakAction(aNode.w,aNode.bub)}catch(e){}
     if(ui.autoSpeak&&full.trim()&&!aRec.error){
       const btn=aNode.w.querySelector('.speak-btn');
       if(btn)speakMessage(btn,aNode.bub,false);
@@ -4637,26 +4646,12 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     return window.__hcLastRefs||[];
   }
   window.__hcRenderCiteBar=function(node,refs){
-    if(!node||!node.w||!Array.isArray(refs)||!refs.length)return;
+    if(!node||!Array.isArray(refs)||!refs.length)return;
     node._refs=refs;
-    if(!window.__hcLastRefs||window.__hcLastRefs[0]?.url===refs[0]?.url)window.__hcLastRefs=refs;else window.__hcLastRefs=refs;
-    let bar=node.w.querySelector('.cite-src-bar');
-    if(!bar){
-      bar=document.createElement('div');bar.className='cite-src-bar';
-      const anchor=node.w.querySelector('.msg-actions');
-      if(anchor)node.w.insertBefore(bar,anchor);else node.w.appendChild(bar);
-    }
-    const sig=refs.map(r=>r.url).join('|');
-    if(bar._sig===sig)return;
-    bar._sig=sig;
-    bar.innerHTML='<span class="cite-src-lbl">引用来源</span>';
-    refs.slice(0,6).forEach((r,i)=>{
-      const p=document.createElement('button');p.type='button';p.className='cite-pill';p.dataset.citeIdx=String(i);
-      p.innerHTML='<i>['+(i+1)+']</i><span></span>';
-      p.querySelector('span').textContent=r.title||r.url||('来源 '+(i+1));
-      p.title=r.title+(r.url?'\n'+r.url:'');
-      bar.appendChild(p);
-    });
+    window.__hcLastRefs=refs;
+    if(node.bub)node.bub._refs=refs;
+    // 所有来源统一由上方「联网搜索」展开框内的 .ov-sources 展示，不在气泡外重复铺列表
+    if(node.w){const old=node.w.querySelector('.cite-src-bar');if(old)old.remove()}
   };
   function openCitePop(refs,idx){
     refs=(refs&&refs.length)?refs:(window.__hcLastRefs||[]);
@@ -4692,9 +4687,17 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     const badge=e.target.closest('.cite-badge');
     if(badge){
       e.preventDefault();e.stopPropagation();
+      const n=parseInt(badge.dataset.n||'1',10);
       const w=badge.closest('.msg');
       const refs=w?collectRefsForMsg(w):[];
-      openCitePop(refs,parseInt(badge.dataset.n||'1',10)-1);
+      let ov=w?w.querySelector('.search-overview'):null;
+      if(!ov&&w){const next=w.nextElementSibling;if(next&&next.classList.contains('search-overview'))ov=next}
+      if(ov){
+        ov.classList.remove('ov-collapsed');ov.classList.add('open');
+        const items=ov.querySelectorAll('.ov-sources .ov-src');
+        if(items.length){ov.scrollIntoView({behavior:'smooth',block:'center'});const it=items[Math.min(items.length,n)-1];if(it){it.classList.remove('cite-hl');void it.offsetWidth;it.classList.add('cite-hl')}return}
+      }
+      openCitePop(refs,n-1);
       return;
     }
     const pill=e.target.closest('.cite-pill');
@@ -4713,11 +4716,11 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     if(!w||!w.classList||!w.classList.contains('msg')||w.dataset.hcQuoteBtn)return;
     const bub=w.querySelector('.bubble');
     const hasText=(bub&&(bub.innerText||'').trim().length>0)||(bub&&bub._rec&&bub._rec.text);
-    if(!bub||!hasText)return;
+    if(!bub)return;
     let actions=w.querySelector('.msg-actions');
     if(!actions){actions=document.createElement('div');actions.className='msg-actions';w.appendChild(actions)}
     if(actions.querySelector('.quote-btn')){w.dataset.hcQuoteBtn='1';return}
-    const btn=document.createElement('button');btn.type='button';btn.className='speak-btn quote-btn';btn.textContent='↩ 引用';
+    const btn=document.createElement('button');btn.type='button';btn.className='quote-btn';btn.textContent='↩ 引用';
     btn.onclick=e=>{
       e.stopPropagation();
       const txt=getRecText(w);
@@ -4728,9 +4731,10 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
       const inp=document.getElementById('inp');if(inp)try{inp.focus()}catch(e){}
       if(typeof miniToast==='function')miniToast('已引用到输入框，补充问题后发送');
     };
-    actions.insertBefore(btn,actions.firstChild);
+    actions.appendChild(btn);
     w.dataset.hcQuoteBtn='1';
   }
+  window.__hcEnsureSpeak=typeof addSpeakAction==='function'?addSpeakAction:null;
   window.__hcEnhanceMsg=function(w,bub,role,extra){
     const rec=extra&&extra.rec;
     const quote=rec&&rec.quote;
@@ -4756,12 +4760,13 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     let timer=null;
     const scan=()=>{chatEl.querySelectorAll('.msg').forEach(w=>{
       attachQuoteBtn(w);
+      if(w.classList.contains('assistant')&&!w.querySelector('.msg-actions .speak-btn')){const b=w.querySelector('.bubble');if(b&&b.innerText.trim()&&window.__hcEnsureSpeak){try{window.__hcEnsureSpeak(w,b)}catch(e){}attachQuoteBtn(w)}}
       const b=w.querySelector('.bubble');
       if(b&&b._rec&&Array.isArray(b._rec.refs)&&b._rec.refs.length&&!w.querySelector('.cite-src-bar')){
         window.__hcRenderCiteBar({w,bub:b,_refs:b._rec.refs},b._rec.refs);
       }
     })};
-    new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,120)}).observe(chatEl,{childList:true,subtree:true});
+    new MutationObserver(()=>{scan();if(timer)clearTimeout(timer);timer=setTimeout(scan,150)}).observe(chatEl,{childList:true,subtree:true});
     setTimeout(scan,500);
   }
   // 切换对话时清空待发送引用，避免串对话
