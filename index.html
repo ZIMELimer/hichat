@@ -497,6 +497,102 @@ body.land .drawer.selecting #dNew{display:inline-flex}
 .to-bottom-btn:active{opacity:.8}
 .to-bottom-btn.hide{display:none!important}
 </style>
+<style id="hichatLightModeFix">
+/* ===== 浅色模式专项修复：文字对比度 + 去掉过曝白边/神秘亮框（不影响深色与毛玻璃） ===== */
+body.light{--m:#556178;--muted:#556178}
+/* 1. 收敛浅色下倾斜高光那圈过曝白边与蓝灰粗框，保留柔和光感 */
+body.light .tilt::before{
+  opacity:.28;
+  background:conic-gradient(from calc(var(--mouse-angle,var(--tilt-angle,0deg)) + 210deg),
+    rgba(120,165,255,0) 0deg, rgba(120,165,255,0) 40deg,
+    rgba(120,165,255,calc(.45*var(--mouse-near,1))) 72deg,
+    rgba(150,190,255,calc(.25*var(--mouse-near,1))) 88deg,
+    rgba(120,165,255,0) 118deg, rgba(120,165,255,0) 230deg,
+    rgba(120,165,255,calc(.22*var(--mouse-near,1))) 255deg,
+    rgba(120,165,255,0) 290deg, rgba(120,165,255,0) 360deg);
+  filter:none;
+}
+body.light .tilt::after{box-shadow:none;opacity:.4}
+body.light .bubble.tilt,body.light .tool-card.tilt,body.light .think-box.tilt,
+body.light .anim-row.tilt,body.light .card.tilt,body.light .composer.tilt,
+body.light .btn.tilt,body.light .conv.tilt,body.light .choice.tilt{
+  border-color:var(--l);
+  box-shadow:0 4px 16px rgba(31,45,70,.05);
+}
+body.light .bubble.tilt::before{opacity:.2}
+body.light .composer.tilt{box-shadow:0 12px 32px rgba(31,45,70,.10)}
+/* 2. 气泡与标题文字 */
+body.light .msg.assistant .bubble{background:#ffffff;border-color:#d9e1ee;color:#172033}
+body.light .msg.user .bubble{background:var(--u);border:1px solid #c3d8ff;color:#172033}
+body.light .bubble h1,body.light .bubble h2,body.light .bubble h3,body.light .bubble h4,body.light .bubble h5,body.light .bubble h6,
+body.light .think-body h1,body.light .think-body h2,body.light .think-body h3,body.light .think-body h4,body.light .think-body h5,body.light .think-body h6{color:#172033}
+body.light .bubble.thinking{color:#556178}
+body.light .msg-time{color:#5f6b80}
+body.light .msg-actions{opacity:.88}
+body.light .speak-btn{color:#4d5a72}
+body.light .speak-btn:hover,body.light .speak-btn:active{color:#1d5fd6;background:rgba(79,140,255,.12)}
+body.light .speak-btn.speaking{color:#1d5fd6;background:rgba(79,140,255,.14)}
+/* 3. 思考框、数学公式、分数、附件徽章 */
+body.light .think-box{background:#f2f5fa;border-color:#dbe3ef}
+body.light .think-head{color:#465268}
+body.light .think-body{color:#4f5b70;border-left-color:#c6d1e2}
+body.light .think-body::-webkit-scrollbar-thumb{background:#aab6c9;border-color:#f2f5fa}
+body.light .think-body:not(.nf)::after{background:linear-gradient(transparent,#f2f5fa)}
+body.light .math-block{background:#f7f9fc;border-color:#dbe3ef;color:#172033}
+body.light .score{background:#e6efff;border-color:#7aa8ff}
+body.light .score-num{color:#177338}
+body.light .score-den{color:#1d5fd6}
+body.light .search-overview .ov-kw{color:#465268}
+body.light .search-overview .ov-src b{color:#1d5fd6}
+body.light .file-badge{background:#e6efff;border-color:#bfd4fa;color:#1d5fd6}
+body.light .chat-thumb,body.light .msg-images img{border-color:#d7deea;background:#f3f6fb}
+body.light .md-table tbody tr:nth-child(even){background:#f5f8fc}
+/* 4. 代码块（原写死黑底导致深字黑底看不见） */
+body.light .cb{background:var(--code-bg);border-color:#d5deeb}
+body.light .cb code{color:#172033!important}
+body.light .cb-bar{background:#e6edf8;border-bottom-color:#d5deeb;color:#465268}
+body.light .cb-scroll,body.light .code-full-scroll{scrollbar-color:#a3b2c8 #eef3fa}
+body.light .cb-scroll::-webkit-scrollbar-track,body.light .code-full-scroll::-webkit-scrollbar-track{background:#eef3fa}
+body.light .cb-scroll::-webkit-scrollbar-thumb,body.light .code-full-scroll::-webkit-scrollbar-thumb{background:#a3b2c8;border-color:#eef3fa}
+body.light .bubble pre,body.light .think-body pre{background:#eef3fa;border-color:#d5deeb;color:#172033}
+body.light .bubble :not(pre)>code{background:#e8eef8;color:#1d3a6e}
+body.light .code-full{background:#f8fafd;border-color:#cfd9e8;box-shadow:0 24px 60px rgba(31,45,70,.18)}
+body.light .code-full-bar{background:#e6edf8;border-bottom-color:#d5deeb;color:#333f55}
+body.light .code-full-actions button{background:#ffffff;border-color:#cfd9e8;color:#1d5fd6}
+body.light .code-full-actions button:active{background:#e6efff}
+body.light .code-full-scroll pre{color:#172033}
+/* 5. 底部工具开关、回形针、输入框 */
+body.light .tog{background:rgba(255,255,255,.94);border:1px solid #d2dbe8;color:#243047;box-shadow:0 2px 6px rgba(31,45,70,.05)}
+body.light .tog .dot{background:#9aa6b8}
+body.light .tog.on{background:#e3edff;border-color:#4f8cff;color:#1855c4;box-shadow:none}
+body.light .tog.on .dot{background:#1f9d68}
+body.light .tool-hint{color:#5a6578}
+body.light .attach-btn{background:rgba(255,255,255,.94);border-color:#d2dbe8;color:#243047}
+body.light .composer textarea{background:#ffffff;border-color:#cfd8e6;color:#172033}
+/* 6. 工具卡、天气卡、搜索结果卡（去掉浅模式里的突兀深黑卡） */
+body.light .tool-card{background:#ffffff;border-color:#d5deeb}
+body.light .tool-head{color:#172033}
+body.light .tool-state,body.light .tool-arrow{color:#5f6b80}
+body.light .tool-body{color:#4f5b70}
+body.light .weather-title{color:#172033}
+body.light .weather-temp{color:#172033}
+body.light .weather-temp small,body.light .weather-sub{color:#5a6578}
+body.light .search-results a{background:#f7f9fc;border-color:#dce3ee;color:#172033}
+body.light .search-results a:active{background:#eef4ff}
+body.light .search-results b{color:#1d5fd6}
+body.light .search-results span{color:#5a6578}
+/* 7. 多选浮条、弹窗按钮、设置页说明文字 */
+body.light .select-bar{background:rgba(255,255,255,.95);border-top-color:#d5deeb}
+body.light .msg-select-bar{background:rgba(255,255,255,.95);border-color:#d5deeb;box-shadow:0 10px 30px rgba(31,45,70,.16)}
+body.light .select-bar .sel-count,body.light .msg-select-bar .sel-count{color:#465268}
+#gate #actDel{color:var(--d)!important}
+body.light .hint,body.light .card p{color:#556178}
+body.light .settings-scroll .field input,body.light .settings-scroll .field select,body.light .settings-scroll .field textarea{box-shadow:none;background-color:#ffffff;border-color:#cfd8e6}
+body.light input::placeholder,body.light textarea::placeholder{color:#6b778d;opacity:.9}
+body.light .drawer{box-shadow:16px 0 40px rgba(31,45,70,.14)}
+body.light .dfoot{color:#5a6578}
+body.light .author-avatar{border-color:rgba(31,45,70,.15)}
+</style>
 </head>
 <body>
 <div class="app">
