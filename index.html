@@ -593,6 +593,44 @@ body.light .drawer{box-shadow:16px 0 40px rgba(31,45,70,.14)}
 body.light .dfoot{color:#5a6578}
 body.light .author-avatar{border-color:rgba(31,45,70,.15)}
 </style>
+
+<style id="hichatCiteQuoteStyle">
+.quote-bar{display:none;align-items:flex-start;gap:8px;margin:0 2px 8px;padding:8px 10px;border-radius:12px;background:rgba(79,140,255,.10);border:1px solid rgba(79,140,255,.28);border-left:3px solid #4f8cff;font-size:12px;line-height:1.45}
+.quote-bar.show{display:flex}
+.quote-bar-txt{flex:1;min-width:0;color:inherit;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.quote-bar-close{flex:none;border:0;background:transparent;color:inherit;opacity:.65;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
+.quote-block{display:block;margin:-2px 0 8px;padding:6px 9px;border-radius:8px;background:rgba(127,150,190,.16);border-left:3px solid #5b93ff;font-size:12px;line-height:1.5;color:inherit;opacity:.88;cursor:pointer;word-break:break-word;overflow:hidden}
+.quote-block:hover{background:rgba(79,140,255,.22);opacity:1}
+.quote-block b{font-weight:600;opacity:.85;margin-right:4px}
+@keyframes hcQuoteFlash{0%,100%{box-shadow:none}25%,65%{box-shadow:0 0 0 3px rgba(79,140,255,.65)}}
+.quote-flash{animation:hcQuoteFlash 1.6s ease}
+.cite-badge{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:18px;padding:0 5px;margin:0 2px;border:0;border-radius:6px;background:rgba(79,140,255,.18);color:#6ea8ff;font-size:11px;font-weight:700;line-height:1;vertical-align:super;cursor:pointer;position:relative;top:-1px}
+.cite-badge:hover{background:rgba(79,140,255,.32);color:#9cc6ff}
+body.light .cite-badge{background:#e5efff;color:#1d5fd6}
+body.light .cite-badge:hover{background:#d3e3ff;color:#1248ad}
+.cite-src-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 0;padding:0 2px}
+.cite-src-lbl{font-size:11px;opacity:.62;margin-right:2px}
+.cite-pill{display:inline-flex;align-items:center;gap:4px;max-width:210px;border:1px solid rgba(120,150,210,.28);background:rgba(79,140,255,.08);color:inherit;border-radius:999px;padding:3px 9px;font-size:11px;line-height:1.3;cursor:pointer;text-align:left}
+.cite-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cite-pill i{font-style:normal;color:#6ea8ff;font-weight:700;flex:none}
+.cite-pill:hover{background:rgba(79,140,255,.18);border-color:rgba(79,140,255,.5)}
+body.light .cite-pill{background:#f0f5ff;border-color:#d4e2fa;color:#22304a}
+body.light .cite-pill:hover{background:#e2edff;border-color:#a9c6f7}
+.cite-pop-mask{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.42);display:none;align-items:flex-end;justify-content:center;padding:16px}
+.cite-pop-mask.show{display:flex}
+.cite-pop{width:100%;max-width:440px;border-radius:18px;padding:16px 16px 14px;background:var(--p2,#171b24);color:var(--fg,#eaf0ff);border:1px solid rgba(120,150,210,.3);box-shadow:0 16px 48px rgba(0,0,0,.45);max-height:76vh;overflow-y:auto}
+body.light .cite-pop{background:#ffffff;color:#172033;border-color:#d9e1ee;box-shadow:0 16px 44px rgba(30,50,90,.22)}
+.cite-pop-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;font-weight:700}
+.cite-pop-close{border:0;background:transparent;color:inherit;opacity:.65;font-size:20px;line-height:1;padding:2px 6px;cursor:pointer}
+.cite-pop-item{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;border:1px solid rgba(120,150,210,.22);margin-bottom:8px;cursor:pointer;background:rgba(127,150,190,.06)}
+.cite-pop-item.cur{border-color:#4f8cff;background:rgba(79,140,255,.12)}
+.cite-pop-num{flex:none;min-width:24px;height:24px;border-radius:7px;background:rgba(79,140,255,.2);color:#6ea8ff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.cite-pop-body{flex:1;min-width:0}
+.cite-pop-title{font-size:13px;font-weight:600;line-height:1.45;word-break:break-word}
+.cite-pop-url{font-size:11px;opacity:.6;margin-top:2px;word-break:break-all}
+.cite-pop-sum{font-size:12px;opacity:.82;margin-top:5px;line-height:1.55;word-break:break-word}
+.cite-pop-open{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;padding:6px 12px;border-radius:9px;background:#2f7bff;color:#fff;font-size:12px;font-weight:600;text-decoration:none}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2684,6 +2722,7 @@ function addMsg(role,content,atts,skip=false,extra=null){
     updateMsgSelBar();
   });
   $('chat').appendChild(w);syncComposerSpace();if(!skip)scrollB();
+  try{window.__hcEnhanceMsg&&window.__hcEnhanceMsg(w,bub,role,extra)}catch(e){}
   return{w,bub,think};
 }
 function drawChat(){
@@ -3343,6 +3382,7 @@ function upsertSearchOverview(node,call,status,result,data){
     const errItem=queries.find(q=>q.error);
     if(errItem){const d=document.createElement('div');d.className='ov-err';d.textContent='搜索失败：'+errItem.error;srcEl.appendChild(d)}
   }
+  try{node._refs=refs;if(node.bub&&node.bub._rec)node.bub._rec.refs=refs;window.__hcBindCites&&window.__hcBindCites(node,refs);window.__hcRenderCiteBar&&window.__hcRenderCiteBar(node,refs)}catch(e){}
   return box;
 }
 function addToolCard(node,call,status,result){
@@ -3714,10 +3754,12 @@ function buildPayload(records,opts={}){
       if(opts.searchPlan)ex.push('系统已先分析用户意图并提取搜索关键词完成检索：\n'+opts.searchPlan);
       if(opts.contextData)ex.push('以下是系统从当前对话历史中提取的上下文，用于理解“它、这个、上面、刚才”等指代；若与当前问题无关，不要强行使用：\n'+opts.contextData);
       if(opts.localToolData)ex.push('以下是系统预先查询到的真实工具数据。请优先结合这些数据回答，引用网页信息保留来源链接；若用户指定或问题需要调用已提供的自定义技能/Uapis 接口获取专门数据，请正常调用对应工具，不要编造接口结果：\n'+opts.localToolData);
+      if(opts.citeListText)ex.push('本次检索来源编号对照表（回答中引用资料时请在对应句末标注 [1]、[2] 等编号，序号必须与下表一致）：\n'+opts.citeListText);
       else if(opts.webSearch&&opts.searchRequired)ex.push('本次需要联网核实，但没有取得可用搜索结果。请明确说明当前缺少可靠资料，不要编造事实。');
       if(hasKeptHist)ex.push(`本对话开启了图片上下文理解：历史用户消息中仍附带共 ${keptImgCount} 张原始图片（按对话时间顺序附在各自历史消息里，含最近 ${keptMsgCount} 条带图消息）。当用户说“这张图/那张图/刚才的图/上面那张/第几张图”或要求对比图片时，请直接结合对应历史消息里的图片作答，不要声称看不到之前的图片；若有多张历史图片且指代不明，先说明你理解的是哪一张。`);
       if(opts.stripImages)ex.push('系统提示：本次上下文的图片未能发送给当前模型（接口拒绝了图片输入或已关闭图片上下文）。请如实简短告知用户当前模型可能不支持识图，建议切换到支持视觉的图片模型；不要编造自己看到了图片内容。');
     }
+    if(r.quote&&r.quote.text)ex.push('本条消息引用了之前'+(r.quote.role==='user'?'用户自己':'AI')+'的消息：「'+String(r.quote.text).slice(0,1500)+'」，请结合这段被引用内容理解并回答本条问题。');
     if(r.text?.trim())parts.push(r.text.trim());
     tx.forEach(f=>parts.push(`【附件：${f.name}】\n${f.content}`));
     if(keepIm.length)parts.push(`【${cur?'本轮图片':'历史图片（仍可见，可用于回答关于它的追问）'}：${keepIm.map(f=>f.name||'图片').join('、')}】`);
@@ -3768,7 +3810,8 @@ async function send(){
   if(gen||!cur)return;
   unlockSpeechAudio();
   const text=$('inp').value.trim();if(!text&&!att.length)return;
-  const convId=cur.id,atts=att.slice(),opts={deepThink:tools.deepThink,webSearch:tools.webSearch};
+  const convId=cur.id,atts=att.slice(),imgSkipWeb=atts.some(f=>f.kind==='image'),opts={deepThink:tools.deepThink,webSearch:tools.webSearch&&!imgSkipWeb};
+  if(imgSkipWeb&&tools.webSearch)try{miniToast('已发图片，本轮不联网搜索（节省积分）')}catch(e){}
   let selectedQuestions=[],searchPlan=null,searchRequired=false;
   if(opts.webSearch&&text){
     setGen(true);
@@ -3800,19 +3843,20 @@ async function send(){
     }finally{if(ctrl===preCtrl)ctrl=null;setGen(false)}
     preNode.w.remove();
   }
+  const quoteData=(typeof window.__hcTakeQuote==='function')?window.__hcTakeQuote():null;
   $('inp').value='';$('inp').style.height='auto';att=[];drawAtt();
-  const uRec=newRec('user',text,atts);
+  const uRec=newRec('user',text,atts,quoteData?{quote:quoteData}:null);
   cur.records.push(uRec);
   if(cur.title==='新对话'){
     const ft=(text||atts[0]?.name||'图片对话').trim().replace(/\s+/g,' ');
     cur.title=ft.slice(0,18)+(ft.length>18?'…':'');
     autoTitleFromFirstMessage(text,atts);
   }
-  await saveC(cur);const uNode=addMsg('user',text,atts,false,{createdAt:uRec.createdAt});title();scrollB(true);
+  await saveC(cur);const uNode=addMsg('user',text,atts,false,{createdAt:uRec.createdAt,id:uRec.id,rec:uRec});title();scrollB(true);
 
   setGen(true);ctrl=new AbortController();
   const aRec=newRec('assistant','',[]);
-  const aNode=addMsg('assistant','',null,true,{createdAt:aRec.createdAt,rec:aRec});
+  const aNode=addMsg('assistant','',null,true,{createdAt:aRec.createdAt,id:aRec.id,rec:aRec});
   if(aNode.bub){aNode.bub.classList.add('thinking');aNode.bub.textContent=opts.deepThink?'深度思考中':'正在查询信息…'}
   scrollB(true);
 
@@ -3820,6 +3864,7 @@ async function send(){
   const ensureThink=lbl=>{if(!thinkUI){thinkUI=mkThink();aNode.w.insertBefore(thinkUI.box,aNode.bub||null)}if(lbl)thinkUI.tt.textContent=lbl;return thinkUI};
   try{
     if(searchPlan)opts.searchPlan=searchPlan;
+    if(aNode._refs&&aNode._refs.length)opts.citeListText=aNode._refs.map((r,i)=>'['+(i+1)+'] '+r.title+' '+(r.url||'')).join('\n');
     opts.searchRequired=searchRequired;
     const local=await runLocalIntent(text,aNode,opts,selectedQuestions,ctrl?.signal,searchPlan||text);
     if(local){
@@ -3854,7 +3899,7 @@ async function send(){
     const arr=[];
     for(const r of cur.records.slice(-14)){
       if(!r||r.role==='tool'||(r.role==='assistant'&&r.toolCalls?.length))continue;
-      const t=String(r.text||'').replace(/\[系统增强：[\s\S]*$/,'').trim();
+      let t=String(r.text||'').replace(/\[系统增强：[\s\S]*$/,'').trim();if(r.quote&&r.quote.text)t='【引用之前'+(r.quote.role==='user'?'我的':'AI的')+'消息：「'+String(r.quote.text).slice(0,500)+'」】\n'+t;
       if(!t||r.error)continue;
       arr.push({role:r.role==='assistant'?'assistant':'user',content:t.slice(0,1400)});
     }
@@ -4500,6 +4545,230 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     gStat('初始化失败：'+(err?.message||err),'err');
   }
 })();
+})();
+</script>
+
+<script id="hichatQuoteCiteScript">
+(function(){
+  let pendingQuote=null;
+  const escH=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  function cleanText(t){
+    return String(t||'').replace(/\[系统增强：[\s\S]*$/,'').replace(/!\[[^\]]*\]\([^)]*\)/g,'[图片]').replace(/[`*_#>]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function ensureBar(){
+    let bar=document.getElementById('quoteBar');
+    if(bar)return bar;
+    const comp=document.querySelector('.composer');if(!comp)return null;
+    bar=document.createElement('div');bar.id='quoteBar';bar.className='quote-bar';
+    bar.innerHTML='<div class="quote-bar-txt"></div><button type="button" class="quote-bar-close" aria-label="取消引用">×</button>';
+    bar.querySelector('.quote-bar-close').onclick=()=>{pendingQuote=null;renderBar()};
+    const att=document.getElementById('attBar');
+    if(att&&att.nextSibling)comp.insertBefore(bar,att.nextSibling);else comp.insertBefore(bar,comp.firstChild);
+    return bar;
+  }
+  function renderBar(){
+    const bar=ensureBar();if(!bar)return;
+    if(!pendingQuote){bar.classList.remove('show');bar.querySelector('.quote-bar-txt').textContent='';return}
+    bar.querySelector('.quote-bar-txt').textContent='引用 '+(pendingQuote.role==='user'?'我的消息':'AI 回复')+'：'+pendingQuote.text;
+    bar.classList.add('show');
+    if(typeof syncComposerSpace==='function')try{syncComposerSpace()}catch(e){}
+  }
+  window.__hcTakeQuote=function(){
+    const q=pendingQuote;pendingQuote=null;renderBar();
+    if(q&&typeof syncComposerSpace==='function')setTimeout(()=>{try{syncComposerSpace()}catch(e){}},30);
+    return q;
+  };
+  function getRecText(w){
+    const b=w.querySelector('.bubble');if(!b)return '';
+    const rec=b._rec;if(rec&&rec.text)return cleanText(rec.text).slice(0,300);
+    const clone=b.cloneNode(true);clone.querySelectorAll('.quote-block,.cb,.tool-card').forEach(x=>x.remove());
+    return cleanText(clone.innerText||clone.textContent).slice(0,300);
+  }
+  function scrollToMsg(id){
+    if(!id)return;
+    const target=document.querySelector('.msg[data-msg-id="'+CSS.escape(id)+'"]');
+    if(!target){if(typeof miniToast==='function')miniToast('原消息已不在当前对话中');return}
+    target.scrollIntoView({behavior:'smooth',block:'center'});
+    target.classList.remove('quote-flash');void target.offsetWidth;target.classList.add('quote-flash');
+    setTimeout(()=>target.classList.remove('quote-flash'),1700);
+  }
+  function renderQuoteBlock(w,bub,quote){
+    if(!bub||!quote)return;
+    let qb=bub.querySelector(':scope > .quote-block');
+    if(!qb){
+      qb=document.createElement('div');qb.className='quote-block';
+      qb.addEventListener('click',e=>{e.stopPropagation();if(quote.id)scrollToMsg(quote.id)});
+      bub.insertBefore(qb,bub.firstChild);
+    }
+    const sig=(quote.role||'')+'|'+String(quote.text||'').slice(0,140);
+    if(qb._sig!==sig){qb._sig=sig;qb.innerHTML='<b>'+(quote.role==='user'?'我的消息':'AI 回复')+'</b>'+escH(String(quote.text||'').slice(0,140))}
+  }
+  window.__hcBindCites=function(node,refs){
+    const bub=node&&node.bub;if(!bub||!Array.isArray(refs)||!refs.length)return;
+    const maxN=Math.min(refs.length,12);
+    const walker=document.createTreeWalker(bub,NodeFilter.SHOW_TEXT,{acceptNode(n){
+      if(!n.nodeValue||n.nodeValue.indexOf('[')<0)return NodeFilter.FILTER_REJECT;
+      const p=n.parentElement;
+      if(!p||p.closest('code,pre,a,.cb,.quote-block,.cite-badge,script,style'))return NodeFilter.FILTER_REJECT;
+      return /\[(?:[1-9]|1[0-2])\]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }});
+    const tnodes=[];while(walker.nextNode())tnodes.push(walker.currentNode);
+    tnodes.forEach(tn=>{
+      const parts=tn.nodeValue.split(/(\[(?:[1-9]|1[0-2])\])/g);
+      const frag=document.createDocumentFragment();
+      parts.forEach(part=>{
+        const m=part.match(/^\[(\d{1,2})\]$/);
+        const num=m?parseInt(m[1],10):0;
+        if(num>=1&&num<=maxN){const b=document.createElement('button');b.type='button';b.className='cite-badge';b.dataset.n=String(num);b.textContent=String(num);b.title='查看引用来源 ['+num+']';frag.appendChild(b)}
+        else if(part)frag.appendChild(document.createTextNode(part));
+      });
+      if(tn.parentNode)tn.parentNode.replaceChild(frag,tn);
+    });
+  };
+  function collectRefsForMsg(w){
+    const b=w.querySelector('.bubble');
+    if(b&&b._rec&&Array.isArray(b._rec.refs)&&b._rec.refs.length)return b._rec.refs;
+    let p=w.previousElementSibling;
+    for(let i=0;i<5&&p;i++){
+      if(p._refs&&p._refs.length)return p._refs;
+      p=p.previousElementSibling;
+    }
+    for(const c of w.children)if(c._refs&&c._refs.length)return c._refs;
+    return window.__hcLastRefs||[];
+  }
+  window.__hcRenderCiteBar=function(node,refs){
+    if(!node||!node.w||!Array.isArray(refs)||!refs.length)return;
+    node._refs=refs;
+    if(!window.__hcLastRefs||window.__hcLastRefs[0]?.url===refs[0]?.url)window.__hcLastRefs=refs;else window.__hcLastRefs=refs;
+    let bar=node.w.querySelector('.cite-src-bar');
+    if(!bar){
+      bar=document.createElement('div');bar.className='cite-src-bar';
+      const anchor=node.w.querySelector('.msg-actions');
+      if(anchor)node.w.insertBefore(bar,anchor);else node.w.appendChild(bar);
+    }
+    const sig=refs.map(r=>r.url).join('|');
+    if(bar._sig===sig)return;
+    bar._sig=sig;
+    bar.innerHTML='<span class="cite-src-lbl">引用来源</span>';
+    refs.slice(0,6).forEach((r,i)=>{
+      const p=document.createElement('button');p.type='button';p.className='cite-pill';p.dataset.citeIdx=String(i);
+      p.innerHTML='<i>['+(i+1)+']</i><span></span>';
+      p.querySelector('span').textContent=r.title||r.url||('来源 '+(i+1));
+      p.title=r.title+(r.url?'\n'+r.url:'');
+      bar.appendChild(p);
+    });
+  };
+  function openCitePop(refs,idx){
+    refs=(refs&&refs.length)?refs:(window.__hcLastRefs||[]);
+    if(!refs.length)return;
+    let mask=document.getElementById('citePopMask');
+    if(!mask){
+      mask=document.createElement('div');mask.id='citePopMask';mask.className='cite-pop-mask';
+      mask.addEventListener('click',e=>{if(e.target===mask)mask.classList.remove('show')});
+      document.body.appendChild(mask);
+    }
+    const cur=(idx>=0&&idx<refs.length)?idx:0;
+    const list=refs.slice(0,8);
+    mask.innerHTML='<div class="cite-pop" role="dialog" aria-label="引用来源"><div class="cite-pop-hd"><span>引用来源（共 '+refs.length+' 篇）</span><button type="button" class="cite-pop-close" aria-label="关闭">×</button></div><div class="cite-pop-list"></div></div>';
+    const listEl=mask.querySelector('.cite-pop-list');
+    list.forEach((r,i)=>{
+      const item=document.createElement('div');item.className='cite-pop-item'+(i===cur?' cur':'');
+      let host=r.url||'';try{host=new URL(r.url).hostname}catch(e){}
+      item.innerHTML='<div class="cite-pop-num">'+(i+1)+'</div><div class="cite-pop-body"><div class="cite-pop-title"></div><div class="cite-pop-url"></div>'+(r.summary?'<div class="cite-pop-sum"></div>':'')+(i===cur&&r.url?'<a class="cite-pop-open" target="_blank" rel="noopener noreferrer">打开原文 ↗</a>':'')+'</div>';
+      item.querySelector('.cite-pop-title').textContent=r.title||host||('来源 '+(i+1));
+      item.querySelector('.cite-pop-url').textContent=host||r.url||'';
+      if(r.summary)item.querySelector('.cite-pop-sum').textContent=r.summary;
+      if(i===cur&&r.url){const a=item.querySelector('.cite-pop-open');a.href=r.url}
+      item.addEventListener('click',e=>{
+        if(e.target.closest('.cite-pop-open')){e.stopPropagation();return}
+        openCitePop(refs,i);
+      });
+      listEl.appendChild(item);
+    });
+    mask.querySelector('.cite-pop-close').onclick=()=>mask.classList.remove('show');
+    mask.classList.add('show');
+  }
+  document.addEventListener('click',e=>{
+    const badge=e.target.closest('.cite-badge');
+    if(badge){
+      e.preventDefault();e.stopPropagation();
+      const w=badge.closest('.msg');
+      const refs=w?collectRefsForMsg(w):[];
+      openCitePop(refs,parseInt(badge.dataset.n||'1',10)-1);
+      return;
+    }
+    const pill=e.target.closest('.cite-pill');
+    if(pill){
+      e.preventDefault();e.stopPropagation();
+      const w=pill.closest('.msg');
+      const refs=w?collectRefsForMsg(w):[];
+      openCitePop(refs,parseInt(pill.dataset.citeIdx||'0',10));
+      return;
+    }
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){const m=document.getElementById('citePopMask');if(m&&m.classList.contains('show')){m.classList.remove('show');e.stopPropagation()}}
+  },true);
+  function attachQuoteBtn(w){
+    if(!w||!w.classList||!w.classList.contains('msg')||w.dataset.hcQuoteBtn)return;
+    const bub=w.querySelector('.bubble');
+    const hasText=(bub&&(bub.innerText||'').trim().length>0)||(bub&&bub._rec&&bub._rec.text);
+    if(!bub||!hasText)return;
+    let actions=w.querySelector('.msg-actions');
+    if(!actions){actions=document.createElement('div');actions.className='msg-actions';w.appendChild(actions)}
+    if(actions.querySelector('.quote-btn')){w.dataset.hcQuoteBtn='1';return}
+    const btn=document.createElement('button');btn.type='button';btn.className='speak-btn quote-btn';btn.textContent='↩ 引用';
+    btn.onclick=e=>{
+      e.stopPropagation();
+      const txt=getRecText(w);
+      if(!txt){if(typeof miniToast==='function')miniToast('这条消息暂时没有可引用的文字');return}
+      const bid=w.dataset.msgId||w.querySelector('.bubble')?._rec?.id||'';if(bid&&!w.dataset.msgId)w.dataset.msgId=bid;
+      pendingQuote={id:bid,role:w.classList.contains('user')?'user':'assistant',text:txt};
+      renderBar();
+      const inp=document.getElementById('inp');if(inp)try{inp.focus()}catch(e){}
+      if(typeof miniToast==='function')miniToast('已引用到输入框，补充问题后发送');
+    };
+    actions.insertBefore(btn,actions.firstChild);
+    w.dataset.hcQuoteBtn='1';
+  }
+  window.__hcEnhanceMsg=function(w,bub,role,extra){
+    const rec=extra&&extra.rec;
+    const quote=rec&&rec.quote;
+    if(quote&&bub){
+      renderQuoteBlock(w,bub,quote);
+      let busy=false;
+      new MutationObserver(()=>{
+        if(busy)return;
+        if(!bub.querySelector(':scope > .quote-block')){
+          busy=true;try{renderQuoteBlock(w,bub,quote)}finally{busy=false}
+        }
+      }).observe(bub,{childList:true});
+    }
+    if(role==='assistant'&&rec&&Array.isArray(rec.refs)&&rec.refs.length&&bub){
+      window.__hcRenderCiteBar({w,bub,_refs:rec.refs},rec.refs);
+      setTimeout(()=>{try{window.__hcBindCites({w,bub},rec.refs)}catch(e){}},60);
+      setTimeout(()=>{try{window.__hcBindCites({w,bub},rec.refs)}catch(e){}},600);
+    }
+    attachQuoteBtn(w);
+  };
+  const chatEl=document.getElementById('chat');
+  if(chatEl){
+    let timer=null;
+    const scan=()=>{chatEl.querySelectorAll('.msg').forEach(w=>{
+      attachQuoteBtn(w);
+      const b=w.querySelector('.bubble');
+      if(b&&b._rec&&Array.isArray(b._rec.refs)&&b._rec.refs.length&&!w.querySelector('.cite-src-bar')){
+        window.__hcRenderCiteBar({w,bub:b,_refs:b._rec.refs},b._rec.refs);
+      }
+    })};
+    new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,120)}).observe(chatEl,{childList:true,subtree:true});
+    setTimeout(scan,500);
+  }
+  // 切换对话时清空待发送引用，避免串对话
+  if(typeof window.drawChat==='function'){
+    const origDraw=window.drawChat;
+    window.drawChat=function(){pendingQuote=null;renderBar();return origDraw.apply(this,arguments)};
+  }
 })();
 </script>
 </body>
