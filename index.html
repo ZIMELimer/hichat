@@ -3785,6 +3785,7 @@ function isNetworkInterruption(err){
 }
 async function fetchAPI(messages,opts,signal){
   const base={model:cfg.model,messages,stream:opts.stream!==false},req=b=>fetch(cfg.baseUrl+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.apiKey},signal,body:JSON.stringify(b)});
+  if(opts.pureText)return req(base);
   const mk=(extra={})=>({...base,...extra,...(opts.deepThink?{reasoning_effort:'high',enable_thinking:true,thinking:{type:'enabled'}}:{})});
   const lastUserMsg=[...messages].reverse().find(m=>m.role==='user');
   const lastUserText=typeof lastUserMsg?.content==='string'?lastUserMsg.content:(Array.isArray(lastUserMsg?.content)?lastUserMsg.content.filter(x=>x.type==='text').map(x=>x.text).join('\n'):'');
@@ -3932,24 +3933,13 @@ async function send(){
     if(!res.ok&&res.status===400){
       const rawF=await res.clone().text().catch(()=>'');
       if(isContentFilterErr(400,rawF)){
-        if(aNode.bub){aNode.bub.classList.add('thinking');aNode.bub.textContent='内容触发接口审核，正在自动精简上下文重试…'}
-        const clean=buildCleanMessages();
-        const r1=await fetchAPI(clean,{...opts,stream:true},signal);
-        if(r1.ok){contentFilterRelaxed=true;res=r1}
-        else{
-          const raw2=await r1.clone().text().catch(()=>'');
-          if(r1.status===400&&isContentFilterErr(400,raw2)){
-            const uTxt=String(clean[clean.length-1]?.content||text).slice(0,1200);
-            const r2=await fetchAPI([{role:'user',content:uTxt+'\n\n（请从名著文学或常识科普角度理解，用简洁、积极、合规的中文直接作答，不要复述敏感原文。）'}],{...opts,deepThink:false,stream:true},signal);
-            if(r2.ok){contentFilterRelaxed=true;res=r2}
-            else{
-              const raw3=await r2.clone().text().catch(()=>raw2);
-              res=new Response(raw3,{status:r2.status||400,statusText:r2.statusText||'Bad Request',headers:{'Content-Type':r2.headers.get('content-type')||'application/json'}});
-            }
-          }else{
-            res=new Response(raw2,{status:r1.status,statusText:r1.statusText||'Bad Request',headers:{'Content-Type':r1.headers.get('content-type')||'application/json'}});
-          }
-        }
+        if(aNode.bub){aNode.bub.classList.add('thinking');aNode.bub.textContent='接口审核拦截，已自动纯净直连重试…'}
+        const rawPost=(uTxt)=>fetch(cfg.baseUrl+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+cfg.apiKey},signal,body:JSON.stringify({model:cfg.model,stream:true,messages:[{role:'user',content:String(uTxt||'你好').slice(0,1200)}]})});
+        // 第1级：只发用户原话（不带历史、不带搜索资料、不带 tools/enable_search/deepThink 参数）
+        let rr=await rawPost(text).catch(()=>null);
+        // 第2级：若仍 400，极短复述原问题再试一次直连
+        if(rr&&rr.status===400){rr=await rawPost(String(text||'').slice(0,600)).catch(()=>rr)}
+        if(rr){contentFilterRelaxed=true;res=rr}
         if(!res.ok&&aNode.bub){aNode.bub.classList.remove('thinking')}
       }
     }
@@ -4713,7 +4703,7 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
     if(e.key==='Escape'){const m=document.getElementById('citePopMask');if(m&&m.classList.contains('show')){m.classList.remove('show');e.stopPropagation()}}
   },true);
   function attachQuoteBtn(w){
-    if(!w||!w.classList||!w.classList.contains('msg')||w.dataset.hcQuoteBtn)return;
+    if(!w||!w.classList||!w.classList.contains('msg')||w.dataset.hcQuoteBtn||w.classList.contains('is-err-msg'))return;
     const bub=w.querySelector('.bubble');
     const hasText=(bub&&(bub.innerText||'').trim().length>0)||(bub&&bub._rec&&bub._rec.text);
     if(!bub)return;
@@ -4737,6 +4727,7 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
   window.__hcEnsureSpeak=typeof addSpeakAction==='function'?addSpeakAction:null;
   window.__hcEnhanceMsg=function(w,bub,role,extra){
     const rec=extra&&extra.rec;
+    if(rec&&rec.error)return;
     const quote=rec&&rec.quote;
     if(quote&&bub){
       renderQuoteBlock(w,bub,quote);
@@ -4759,7 +4750,7 @@ setTimeout(()=>{document.documentElement.classList.remove('safe-mode');try{sessi
   if(chatEl){
     let timer=null;
     const scan=()=>{chatEl.querySelectorAll('.msg').forEach(w=>{
-      attachQuoteBtn(w);
+      if(!w.querySelector('.bubble.error-bubble'))attachQuoteBtn(w);
       if(w.classList.contains('assistant')&&!w.querySelector('.msg-actions .speak-btn')){const b=w.querySelector('.bubble');if(b&&b.innerText.trim()&&window.__hcEnsureSpeak){try{window.__hcEnsureSpeak(w,b)}catch(e){}attachQuoteBtn(w)}}
       const b=w.querySelector('.bubble');
       if(b&&b._rec&&Array.isArray(b._rec.refs)&&b._rec.refs.length&&!w.querySelector('.cite-src-bar')){
